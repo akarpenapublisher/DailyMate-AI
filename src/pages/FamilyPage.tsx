@@ -42,7 +42,7 @@ export function FamilyPage() {
     const sampleMember =
       familyMembers.find((m) => m.role === activeRolePreview) || familyMembers[0];
     const viewerCtx = {
-      userId: activeRolePreview === 'owner' ? agendas[0]?.ownerId || 'demo-user-irfan' : `sim-${activeRolePreview}`,
+      userId: activeRolePreview === 'owner' ? agendas[0]?.ownerId || 'local-user' : `sim-${activeRolePreview}`,
       familyId: sampleMember?.familyId || agendas[0]?.familyId,
       role: activeRolePreview,
       canViewFinance: activeRolePreview === 'owner' || Boolean(sampleMember?.canViewFinance),

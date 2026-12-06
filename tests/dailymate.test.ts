@@ -3,7 +3,6 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it, vi } from 'vitest';
-import { INITIAL_DEMO_DATA } from '../src/data/demoData';
 import { apiRouter } from '../src/server/apiRouter';
 import {
   checkAndCacheIdempotency,
@@ -11,6 +10,13 @@ import {
   storeIdempotencyResult,
   verifyMuseWebhookSignature,
 } from '../src/server/museAdapter';
+import type {
+  AgendaItem,
+  AutomationRuleItem,
+  FamilyMemberItem,
+  TaskItem,
+  TransactionItem,
+} from '../src/types/dailymate';
 import { formatIDR, formatTanggalID, getHariTanggalWIB, sanitizeText } from '../src/utils/formatters';
 import {
   canAccessAgenda,
@@ -23,6 +29,142 @@ import {
   detectAgendaConflicts,
   generateSmartScheduleProposals,
 } from '../src/utils/scheduling';
+
+/**
+ * Fixture lokal untuk test — BUKAN data demo aplikasi.
+ * Sejak Des 2026 DailyMate tidak lagi memakai data contoh; test memakai
+ * data buatan sendiri yang hanya hidup di dalam file test ini.
+ */
+function makeFixtures() {
+  const today = getHariTanggalWIB().isoDate;
+  const ownerId = 'user-1';
+  const familyId = 'fam-1';
+
+  const agendas: AgendaItem[] = [
+    {
+      id: 'ag-owner',
+      ownerId,
+      familyId,
+      title: 'Rapat Pribadi',
+      category: 'Personal',
+      startDate: today,
+      startTime: '09:00',
+      endDate: today,
+      endTime: '10:30',
+      timezone: 'Asia/Jakarta',
+      priority: 'High',
+      status: 'Confirmed',
+      visibility: 'private',
+    },
+    {
+      id: 'ag-business',
+      ownerId,
+      familyId,
+      title: 'Diskusi Vendor',
+      category: 'Business',
+      startDate: today,
+      startTime: '15:00',
+      endDate: today,
+      endTime: '16:00',
+      timezone: 'Asia/Jakarta',
+      priority: 'Medium',
+      status: 'Planned',
+      visibility: 'private',
+    },
+    {
+      id: 'ag-family',
+      ownerId,
+      familyId,
+      title: 'Makan Malam Keluarga',
+      category: 'Family',
+      startDate: today,
+      startTime: '17:00',
+      endDate: today,
+      endTime: '18:00',
+      timezone: 'Asia/Jakarta',
+      priority: 'Low',
+      status: 'Planned',
+      visibility: 'shared',
+    },
+  ];
+
+  const tasks: TaskItem[] = [
+    {
+      id: 'task-1',
+      ownerId,
+      familyId,
+      title: 'Susun Laporan Mingguan',
+      status: 'To Do',
+      priority: 'High',
+      progress: 0,
+      visibility: 'private',
+    },
+    {
+      id: 'task-2',
+      ownerId,
+      familyId,
+      title: 'Siapkan Berkas Administrasi',
+      status: 'To Do',
+      priority: 'Medium',
+      progress: 0,
+      visibility: 'private',
+    },
+  ];
+
+  const transactions: TransactionItem[] = [
+    {
+      id: 'tx-1',
+      ownerId,
+      type: 'expense',
+      amount: 75000,
+      category: 'Makan',
+      description: 'Makan siang keluarga',
+      date: today,
+      visibility: 'private',
+    },
+  ];
+
+  const familyMembers: FamilyMemberItem[] = [
+    {
+      id: 'fam-owner',
+      ownerId,
+      familyId,
+      displayName: 'Pemilik',
+      role: 'owner',
+      whatsappPhone: '+6281200000001',
+      whatsappVerified: true,
+      canViewSharedCalendar: true,
+      canViewFinance: true,
+      childSafeMode: false,
+    },
+    {
+      id: 'fam-child',
+      ownerId,
+      familyId,
+      displayName: 'Anak',
+      role: 'child',
+      whatsappPhone: '+6281200000002',
+      whatsappVerified: true,
+      canViewSharedCalendar: true,
+      canViewFinance: false,
+      childSafeMode: true,
+    },
+  ];
+
+  const automationRules: AutomationRuleItem[] = [
+    {
+      id: 'rule-smart-task',
+      ownerId,
+      actionType: 'smart_schedule_task',
+      label: 'Penjadwalan Otomatis Tugas Fleksibel',
+      policyLevel: 'confirm',
+      protectedRestStart: '12:00',
+      protectedRestEnd: '13:00',
+    },
+  ];
+
+  return { today, ownerId, familyId, agendas, tasks, transactions, familyMembers, automationRules };
+}
 
 async function invokeExpress(
   method: string,
@@ -69,11 +211,11 @@ describe('DailyMate AI — Formatters & Localization (WIB / IDR / DD MMMM YYYY)'
 });
 
 describe('DailyMate AI — Family Isolation, Permissions & AI Safety', () => {
-  const demo = INITIAL_DEMO_DATA();
-  const ownerAgenda = demo.agendas.find((a) => a.visibility === 'private')!;
-  const businessAgenda = demo.agendas.find((a) => a.category === 'Business')!;
-  const sharedFamilyAgenda = demo.agendas.find((a) => a.category === 'Family' && a.visibility === 'shared')!;
-  const privateTx = demo.transactions[0];
+  const { agendas, transactions, familyId } = makeFixtures();
+  const ownerAgenda = agendas.find((a) => a.visibility === 'private')!;
+  const businessAgenda = agendas.find((a) => a.category === 'Business')!;
+  const sharedFamilyAgenda = agendas.find((a) => a.category === 'Family' && a.visibility === 'shared')!;
+  const privateTx = transactions[0];
 
   it('blocks cross-user access to private agenda and private finance records', () => {
     const outsider = {
@@ -89,8 +231,8 @@ describe('DailyMate AI — Family Isolation, Permissions & AI Safety', () => {
 
   it('isolates child family member from parent finance and business schedules', () => {
     const childViewer = {
-      userId: 'child-raka',
-      familyId: demo.agendas[0].familyId,
+      userId: 'child-1',
+      familyId,
       role: 'child' as const,
       canViewFinance: false,
       canViewSharedCalendar: true,
@@ -103,7 +245,7 @@ describe('DailyMate AI — Family Isolation, Permissions & AI Safety', () => {
   });
 
   it('prevents AI automation from modifying or deleting confirmed agendas without explicit confirmation', () => {
-    const confirmedAgenda = demo.agendas.find((a) => a.status === 'Confirmed')!;
+    const confirmedAgenda = agendas.find((a) => a.status === 'Confirmed')!;
     const blocked = canModifyAgenda(confirmedAgenda, confirmedAgenda.ownerId, true, false);
     expect(blocked.allowed).toBe(false);
 
@@ -116,31 +258,25 @@ describe('DailyMate AI — Family Isolation, Permissions & AI Safety', () => {
 });
 
 describe('DailyMate AI — Agenda Conflict Detection, Smart Scheduling & Travel Buffer', () => {
-  const demo = INITIAL_DEMO_DATA();
-  const today = demo.agendas[0].startDate;
+  const { today, agendas, tasks, automationRules } = makeFixtures();
 
   it('detects overlapping agenda slots on the same date', () => {
     const conflict = detectAgendaConflicts(
       { id: 'new-ag', startDate: today, startTime: '09:30', endTime: '11:00' },
-      demo.agendas
+      agendas
     );
     expect(conflict.hasConflict).toBe(true);
     expect(conflict.conflictingAgendas.length).toBeGreaterThan(0);
 
     const clear = detectAgendaConflicts(
       { id: 'new-ag-2', startDate: today, startTime: '13:30', endTime: '14:30' },
-      demo.agendas
+      agendas
     );
     expect(clear.hasConflict).toBe(false);
   });
 
   it('schedules flexible tasks without colliding with confirmed agendas or protected rest hours (12:00-13:00)', () => {
-    const proposals = generateSmartScheduleProposals(
-      demo.tasks,
-      demo.agendas,
-      today,
-      demo.automationRules
-    );
+    const proposals = generateSmartScheduleProposals(tasks, agendas, today, automationRules);
     expect(proposals.length).toBeGreaterThan(0);
     for (const p of proposals) {
       // Never overlaps 12:00-13:00 rest window
@@ -150,7 +286,7 @@ describe('DailyMate AI — Agenda Conflict Detection, Smart Scheduling & Travel 
       // Never overlaps existing confirmed agendas on today
       const conflict = detectAgendaConflicts(
         { id: 'proposal', startDate: p.suggestedDate, startTime: p.startTime, endTime: p.endTime },
-        demo.agendas
+        agendas
       );
       expect(conflict.hasConflict).toBe(false);
     }
@@ -163,11 +299,11 @@ describe('DailyMate AI — Agenda Conflict Detection, Smart Scheduling & Travel 
 });
 
 describe('DailyMate AI — Muse AI Webhook Security, WhatsApp Authorization & Deduplication', () => {
-  const demo = INITIAL_DEMO_DATA();
+  const { familyMembers } = makeFixtures();
 
   it('authorizes verified family WhatsApp numbers and rejects unknown numbers', () => {
-    expect(isAuthorizedWhatsAppSender('+6281200000001', demo.familyMembers)?.role).toBe('owner');
-    expect(resolveMuseWhatsAppMember('+6289999999999', demo.familyMembers).authorized).toBe(false);
+    expect(isAuthorizedWhatsAppSender('+6281200000001', familyMembers)?.role).toBe('owner');
+    expect(resolveMuseWhatsAppMember('+6289999999999', familyMembers).authorized).toBe(false);
   });
 
   it('verifies HMAC-SHA256 webhook signature and rejects tampered payloads', () => {
@@ -233,6 +369,18 @@ describe('DailyMate AI — Express API Auth Boundary & Endpoints', () => {
     });
     expect(tx2.status).toBe(200);
     expect(tx2.json.deduplicated).toBe(true);
+  });
+
+  it('rejects Google Calendar proxy calls without an access token', async () => {
+    const noToken = await invokeExpress('GET', '/calendar/events');
+    expect(noToken.status).toBe(401);
+
+    const noTokenPost = await invokeExpress('POST', '/calendar/events', undefined, {
+      summary: 'Agenda Test',
+      start: { dateTime: '2026-12-07T09:00:00+07:00', timeZone: 'Asia/Jakarta' },
+      end: { dateTime: '2026-12-07T10:00:00+07:00', timeZone: 'Asia/Jakarta' },
+    });
+    expect(noTokenPost.status).toBe(401);
   });
 
   it('rejects unauthorized Muse AI webhook number with HTTP 403 when secret is valid', async () => {

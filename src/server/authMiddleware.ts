@@ -71,8 +71,8 @@ export async function requireAuth(
 
   if (modeHeader === 'demo') {
     req.authUser = {
-      uid: 'demo-user-irfan',
-      email: 'demo@dailymate.local',
+      uid: 'local-user',
+      email: 'local@dailymate.local',
       emailVerified: true,
       mode: 'demo',
     };
@@ -81,7 +81,7 @@ export async function requireAuth(
   }
 
   res.status(401).json({
-    error: 'Autentikasi diperlukan. Silakan masuk dengan akun Google/Firebase atau aktifkan Demo Mode.',
+    error: 'Autentikasi diperlukan. Silakan masuk dengan akun Google/Firebase.',
   });
 }
 

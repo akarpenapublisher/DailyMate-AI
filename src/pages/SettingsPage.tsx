@@ -1,11 +1,9 @@
-import { Download, MessageSquare, RefreshCw, Shield } from 'lucide-react';
+import { CalendarDays, Download, MessageSquare, RefreshCw, Shield } from 'lucide-react';
 import { useState } from 'react';
 import { useDailyMate } from '../context/DailyMateContext';
 
 export function SettingsPage() {
   const {
-    mode,
-    setMode,
     user,
     theme,
     setTheme,
@@ -21,6 +19,8 @@ export function SettingsPage() {
     exportAllDataJson,
     setActiveNav,
     setAuthModalOpen,
+    googleAccessToken,
+    syncWithGoogleCalendar,
     notify,
   } = useDailyMate();
 
@@ -47,9 +47,9 @@ export function SettingsPage() {
           <h3 className="text-sm font-semibold">1. Profil & Preferensi Umum</h3>
           <div className="text-xs space-y-1 text-slate-600 dark:text-slate-400">
             <p>
-              Nama: <strong className="text-slate-900 dark:text-slate-100">{user?.displayName || 'Pengguna Demo'}</strong>
+              Nama: <strong className="text-slate-900 dark:text-slate-100">{user?.displayName || 'Pengguna'}</strong>
             </p>
-            <p>Email: {user?.email || 'Belum masuk (Demo Mode)'}</p>
+            <p>Email: {user?.email || 'Belum masuk'}</p>
             <p>Zona Waktu Default: Asia/Jakarta (WIB) · Format: DD MMMM YYYY · 24 Jam · IDR</p>
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
@@ -86,13 +86,9 @@ export function SettingsPage() {
             >
               Kelola Anggota Keluarga
             </button>
-            <button
-              type="button"
-              onClick={() => setMode(mode === 'demo' ? 'live' : 'demo')}
-              className="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-medium"
-            >
-              Mode Saat Ini: {mode === 'live' ? 'Live Mode' : 'Demo Mode'}
-            </button>
+            <span className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              {user ? 'Live Mode — terhubung ke Firestore' : 'Mode Lokal — data tersimpan di perangkat ini'}
+            </span>
             {!user && (
               <button
                 type="button"
@@ -206,6 +202,60 @@ export function SettingsPage() {
               </ul>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Google Calendar — koneksi & sinkronisasi agenda */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <CalendarDays className="w-4 h-4 text-blue-600" />
+          Google Calendar — Sinkronisasi Agenda
+          <span
+            className={`text-xs font-mono font-semibold ${
+              googleAccessToken
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-amber-600 dark:text-amber-400'
+            }`}
+          >
+            {googleAccessToken ? 'Terhubung' : 'Belum terhubung'}
+          </span>
+        </h3>
+        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+          Bila terhubung, setiap agenda yang dibuat, diubah, atau dihapus di DailyMate otomatis
+          dibuat, diubah, atau dihapus juga di Google Calendar Anda — dan event dari Google
+          Calendar bisa diimpor ke DailyMate. Koneksi memakai akun Google yang sama dengan
+          tombol &ldquo;Masuk dengan Google&rdquo; (izin Calendar). Panduan lengkap ada di file{' '}
+          <code className="font-mono bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">
+            GOOGLE_CALENDAR_SETUP.md
+          </code>{' '}
+          di repositori.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {!googleAccessToken ? (
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true)}
+              className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+            >
+              Hubungkan Google Calendar
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void syncWithGoogleCalendar()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Sinkronkan Sekarang
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setActiveNav('calendar')}
+            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium"
+          >
+            Buka Halaman Kalender
+          </button>
         </div>
       </section>
 

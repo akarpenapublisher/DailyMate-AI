@@ -13,12 +13,12 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useDailyMate } from '../context/DailyMateContext';
+import { EmptyState } from '../components/common/EmptyState';
 import { formatIDR, formatTanggalID, getHariTanggalWIB } from '../utils/formatters';
 import { calculateDepartureTime, generateSmartScheduleProposals } from '../utils/scheduling';
 
 export function DashboardPage() {
   const {
-    mode,
     user,
     agendas,
     tasks,
@@ -32,7 +32,6 @@ export function DashboardPage() {
     setQuickAddOpen,
     getAuthHeaders,
     buildAiContextPayload,
-    loadSampleDataToLiveAccount,
     notify,
   } = useDailyMate();
 
@@ -140,7 +139,7 @@ export function DashboardPage() {
     }
   };
 
-  const displayName = user?.displayName?.split(' ')[0] || 'Irfan';
+  const displayName = user?.displayName?.split(' ')[0] || 'Pengguna';
 
   return (
     <div className="space-y-6">
@@ -160,15 +159,6 @@ export function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {mode === 'live' && agendas.length === 0 && tasks.length === 0 && (
-            <button
-              type="button"
-              onClick={() => void loadSampleDataToLiveAccount()}
-              className="px-3.5 py-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-xs font-medium text-blue-700 dark:text-blue-300"
-            >
-              Muat Template Contoh ke Akun Saya
-            </button>
-          )}
           <button
             type="button"
             onClick={() => void generateBriefing()}
@@ -319,14 +309,19 @@ export function DashboardPage() {
               </button>
             </div>
             {todayAgendas.length === 0 ? (
-              <p className="text-sm text-slate-500 py-4">Belum ada agenda hari ini.</p>
+              <EmptyState
+                title="Belum ada agenda hari ini"
+                description="Tambahkan agenda pertama Anda — agenda akan tersimpan di DailyMate dan, bila Google Calendar terhubung, otomatis muncul di kalender Google Anda."
+                actionLabel="Tambah Agenda"
+                onAction={() => setActiveNav('calendar')}
+              />
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {todayAgendas.map((ag) => (
                   <div key={ag.id} className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
-                        {ag.isDemo ? `[Contoh] ${ag.title}` : ag.title}
+                        {ag.title}
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         {ag.category} · {ag.status}
@@ -393,7 +388,12 @@ export function DashboardPage() {
               Agenda Mendatang
             </h3>
             {upcomingEvents.length === 0 ? (
-              <p className="text-sm text-slate-500">Belum ada agenda mendatang.</p>
+              <EmptyState
+                title="Belum ada agenda mendatang"
+                description="Agenda yang Anda buat akan muncul di sini, lengkap dengan tanggal dan jamnya."
+                actionLabel="Tambah Agenda"
+                onAction={() => setActiveNav('calendar')}
+              />
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {upcomingEvents.map((ev) => (
@@ -430,7 +430,13 @@ export function DashboardPage() {
               </button>
             </div>
             {familyActivities.length === 0 ? (
-              <p className="text-sm text-slate-500">Belum ada jadwal keluarga.</p>
+              <EmptyState
+                icon={Users}
+                title="Belum ada jadwal keluarga"
+                description="Tambahkan anggota keluarga dan agenda bersama agar jadwal keluarga tampil di sini."
+                actionLabel="Kelola Keluarga"
+                onAction={() => setActiveNav('family')}
+              />
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {familyActivities.map((fam) => (

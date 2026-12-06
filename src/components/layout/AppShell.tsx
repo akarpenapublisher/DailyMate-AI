@@ -42,9 +42,8 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: React.ReactNode }>
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const {
-    mode,
-    setMode,
     user,
+    googleAccessToken,
     theme,
     setTheme,
     activeNav,
@@ -115,38 +114,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          {/* Bottom User & Mode Panel */}
-          <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
-            <div className="text-xs text-slate-500 dark:text-slate-400 px-1 flex items-center justify-between">
-              <span>Mode Operasi</span>
+          {/* Bottom User & Status Panel */}
+          <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div className="text-xs text-slate-500 dark:text-slate-400 px-1 flex items-center justify-between gap-2">
+              <span>Data</span>
               <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
-                {mode === 'live' ? 'Live Cloud' : 'Demo [Contoh]'}
+                {user ? 'Live Cloud' : 'Lokal'}
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-              <button
-                type="button"
-                onClick={() => setMode('demo')}
-                className={`py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  mode === 'demo'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-500'
+            <div className="text-xs text-slate-500 dark:text-slate-400 px-1 flex items-center justify-between gap-2">
+              <span>Google Calendar</span>
+              <span
+                className={`font-mono font-semibold ${
+                  googleAccessToken
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-amber-600 dark:text-amber-400'
                 }`}
               >
-                Demo
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('live')}
-                className={`py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  mode === 'live'
-                    ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                    : 'text-slate-500'
-                }`}
-              >
-                Live
-              </button>
+                {googleAccessToken ? 'Terhubung' : 'Belum terhubung'}
+              </span>
             </div>
+            {!user && (
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 px-1 pt-1 leading-relaxed">
+                Masuk dengan Google untuk menyimpan data di cloud &amp; sinkronisasi kalender.
+              </p>
+            )}
           </div>
         </aside>
 
@@ -163,8 +155,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {currentLabel}
                 </h1>
                 <p className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                  {wib.hari}, {wib.tanggalFormatted} · {wib.jam24} WIB ·{' '}
-                  {mode === 'live' ? 'Live Mode' : 'Demo Mode [Contoh]'}
+                  {wib.hari}, {wib.tanggalFormatted} · {wib.jam24} WIB
                 </p>
               </div>
             </div>
@@ -210,7 +201,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 text-xs font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50"
                 >
                   <LogIn className="w-3.5 h-3.5" />
-                  <span>Masuk Live</span>
+                  <span>Masuk dengan Google</span>
                 </button>
               )}
             </div>

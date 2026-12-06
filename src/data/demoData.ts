@@ -1,4 +1,4 @@
-import {
+import type {
   AgendaItem,
   AIMemoryItem,
   AuditLogItem,
@@ -17,478 +17,42 @@ import {
   TransactionItem,
 } from '../types/dailymate';
 
-export const DEMO_OWNER_ID = 'demo-user-irfan';
-export const DEMO_FAMILY_ID = 'demo-family-pratama';
+/**
+ * Data awal DailyMate.
+ *
+ * Sejak Desember 2026 aplikasi TIDAK lagi memakai data contoh/dummy.
+ * Semua koleksi data pengguna dimulai KOSONG — hanya data nyata yang
+ * dimasukkan pengguna (atau dibaca dari Google Calendar / Firestore)
+ * yang akan tampil. Yang tersisa di sini hanyalah konfigurasi:
+ * aturan kebijakan otomatisasi dan tata letak widget dashboard default.
+ *
+ * Nama fungsi `INITIAL_DEMO_DATA` dipertahankan agar pemanggil lama
+ * (context & server) tidak perlu diubah, tetapi isinya kini kosong.
+ */
 
-function isoDayOffset(offsetDays: number): string {
-  const now = new Date();
-  now.setDate(now.getDate() + offsetDays);
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(now);
+export const DEMO_OWNER_ID = 'local-user';
+export const DEMO_FAMILY_ID = 'local-family';
+
+export interface DailyMateDataset {
+  agendas: AgendaItem[];
+  projects: ProjectItem[];
+  milestones: MilestoneItem[];
+  tasks: TaskItem[];
+  familyMembers: FamilyMemberItem[];
+  financeAccounts: FinanceAccountItem[];
+  transactions: TransactionItem[];
+  budgets: BudgetItem[];
+  bills: BillItem[];
+  reminders: ReminderItem[];
+  notificationLogs: NotificationLogItem[];
+  notes: KnowledgeNoteItem[];
+  memories: AIMemoryItem[];
+  automationRules: AutomationRuleItem[];
+  auditLogs: AuditLogItem[];
+  defaultWidgets: DashboardWidgetConfig[];
 }
 
-export const INITIAL_DEMO_DATA = () => {
-  const today = isoDayOffset(0);
-  const tomorrow = isoDayOffset(1);
-  const yesterday = isoDayOffset(-1);
-  const nextWeek = isoDayOffset(5);
-
-  const agendas: AgendaItem[] = [
-    {
-      id: 'demo-ag-1',
-      ownerId: DEMO_OWNER_ID,
-      familyId: DEMO_FAMILY_ID,
-      title: 'Rapat Sinkronisasi Produk Q4',
-      description: 'Review roadmap rilis aplikasi dan alokasi sprint tim engineering.',
-      category: 'Office',
-      startDate: today,
-      startTime: '09:00',
-      endDate: today,
-      endTime: '10:30',
-      timezone: 'Asia/Jakarta',
-      location: 'Menara Astra, Jl. Jend. Sudirman Kav 5-6, Jakarta',
-      locationLat: -6.2073,
-      locationLng: 106.8229,
-      priority: 'High',
-      status: 'Confirmed',
-      visibility: 'private',
-      reminderMinutes: 30,
-      notes: 'Siapkan deck ringkasan KPI bulan November.',
-      isDemo: true,
-    },
-    {
-      id: 'demo-ag-2',
-      ownerId: DEMO_OWNER_ID,
-      familyId: DEMO_FAMILY_ID,
-      title: 'Antar Raka Kontrol Dokter Gigi',
-      description: 'Pemeriksaan rutin semester 2 bersama keluarga.',
-      category: 'Family',
-      startDate: today,
-      startTime: '16:00',
-      endDate: today,
-      endTime: '17:00',
-      timezone: 'Asia/Jakarta',
-      location: 'RS Pondok Indah, Jakarta Selatan',
-      locationLat: -6.2836,
-      locationLng: 106.7812,
-      priority: 'Urgent',
-      status: 'Confirmed',
-      visibility: 'shared',
-      reminderMinutes: 60,
-      isDemo: true,
-    },
-    {
-      id: 'demo-ag-3',
-      ownerId: DEMO_OWNER_ID,
-      familyId: DEMO_FAMILY_ID,
-      title: 'Diskusi Kemitraan Vendor Logistik',
-      description: 'Negosiasi SLA pengiriman Q1.',
-      category: 'Business',
-      startDate: tomorrow,
-      startTime: '10:00',
-      endDate: tomorrow,
-      endTime: '11:30',
-      timezone: 'Asia/Jakarta',
-      location: 'Pacific Place SCBD, Jakarta',
-      locationLat: -6.2245,
-      locationLng: 106.8099,
-      priority: 'High',
-      status: 'Planned',
-      visibility: 'private',
-      reminderMinutes: 45,
-      isDemo: true,
-    },
-    {
-      id: 'demo-ag-4',
-      ownerId: DEMO_OWNER_ID,
-      familyId: DEMO_FAMILY_ID,
-      title: 'Makan Malam Keluarga Akhir Pekan',
-      description: 'Makan malam bersama orang tua.',
-      category: 'Family',
-      startDate: nextWeek,
-      startTime: '19:00',
-      endDate: nextWeek,
-      endTime: '21:00',
-      timezone: 'Asia/Jakarta',
-      location: 'Senopati, Jakarta Selatan',
-      priority: 'Medium',
-      status: 'Planned',
-      visibility: 'shared',
-      reminderMinutes: 120,
-      isDemo: true,
-    },
-  ];
-
-  const projects: ProjectItem[] = [
-    {
-      id: 'demo-proj-1',
-      ownerId: DEMO_OWNER_ID,
-      familyId: DEMO_FAMILY_ID,
-      title: 'Digitalisasi Sistem Operasional Bisnis',
-      description: 'Migrasi alur kerja inventaris dan pelaporan keuangan otomatis.',
-      category: 'Business',
-      startDate: isoDayOffset(-20),
-      targetCompletion: isoDayOffset(25),
-      status: 'Active',
-      progress: 68,
-      members: ['Irfan Maulana', 'Nadia Putri'],
-      visibility: 'private',
-      isDemo: true,
-    },
-    {
-      id: 'demo-proj-2',
-      ownerId: DEMO_OWNER_ID,
-      familyId: DEMO_FAMILY_ID,
-      title: 'Renovasi Ruang Belajar Anak',
-      description: 'Penataan pencahayaan, meja belajar ergonomis, dan rak buku.',
-      category: 'Family',
-      startDate: isoDayOffset(-10),
-      targetCompletion: isoDayOffset(14),
-      status: 'Active',
-      progress: 45,
-      members: ['Irfan Maulana', 'Siti Rahma'],
-      visibility: 'shared',
-      isDemo: true,
-    },
-  ];
-
-  const milestones: MilestoneItem[] = [
-    {
-      id: 'demo-ms-1',
-      ownerId: DEMO_OWNER_ID,
-      projectId: 'demo-proj-1',
-      title: 'Audit Data Inventaris Selesai',
-      dueDate: isoDayOffset(-5),
-      status: 'Reached',
-    },
-    {
-      id: 'demo-ms-2',
-      ownerId: DEMO_OWNER_ID,
-      projectId: 'demo-proj-1',
-      title: 'Integrasi Laporan Otomatis',
-      dueDate: isoDayOffset(10),
-      status: 'Pending',
-    },
-    {
-      id: 'demo-ms-3',
-      ownerId: DEMO_OWNER_ID,
-      projectId: 'demo-proj-2',
-      title: 'Pemasangan Rak & Lampu Belajar',
-      dueDate: isoDayOffset(7),
-      status: 'Pending',
-    },
-  ];
-
-  const tasks: TaskItem[] = [
-    {
-      id: 'demo-task-1',
-      ownerId: DEMO_OWNER_ID,
-      familyId: DEMO_FAMILY_ID,
-      projectId: 'demo-proj-1',
-      title: 'Finalisasi Anggaran Operasional Desember',
-      description: 'Periksa realisasi pengeluaran operasional bulan lalu sebelum rapat direksi.',
-      status: 'In Progress',
-      priority: 'Urgent',
-      deadline: yesterday,
-      assigneeName: 'Irfan Maulana',
-      subtasks: [
-        { id: 'st-1', title: 'Rekap invoice vendor', done: true },
-        { id: 'st-2', title: 'Validasi pajak PPh/PPN', done: false },
-      ],
-      progress: 50,
-      visibility: 'private',
-      isDemo: true,
-    },
-    {
-      id: 'demo-task-2',
-      ownerId: DEMO_OWNER_ID,
-      familyId: DEMO_FAMILY_ID,
-      projectId: 'demo-proj-1',
-      title: 'Kirim Proposal Kemitraan Logistik',
-      description: 'Lampirkan estimasi volume bulanan.',
-      status: 'To Do',
-      priority: 'High',
-      deadline: today,
-      assigneeName: 'Irfan Maulana',
-      subtasks: [
-        { id: 'st-3', title: 'Review klausul SLA', done: false },
-      ],
-      progress: 20,
-      visibility: 'private',
-      isDemo: true,
-    },
-    {
-      id: 'demo-task-3',
-      ownerId: DEMO_OWNER_ID,
-      familyId: DEMO_FAMILY_ID,
-      projectId: 'demo-proj-2',
-      title: 'Beli Lampu Meja Belajar LED 4000K',
-      status: 'To Do',
-      priority: 'Medium',
-      deadline: tomorrow,
-      assigneeName: 'Siti Rahma',
-      progress: 0,
-      visibility: 'shared',
-      isDemo: true,
-    },
-    {
-      id: 'demo-task-4',
-      ownerId: DEMO_OWNER_ID,
-      familyId: DEMO_FAMILY_ID,
-      title: 'Siapkan Berkas SPP & Ekstrakurikuler Raka',
-      status: 'Completed',
-      priority: 'Medium',
-      deadline: yesterday,
-      assigneeName: 'Siti Rahma',
-      progress: 100,
-      visibility: 'shared',
-      isDemo: true,
-    },
-  ];
-
-  const familyMembers: FamilyMemberItem[] = [
-    {
-      id: 'demo-fm-1',
-      ownerId: DEMO_OWNER_ID,
-      familyId: DEMO_FAMILY_ID,
-      displayName: 'Irfan Maulana (Owner)',
-      role: 'owner',
-      whatsappPhone: '+6281200000001',
-      whatsappVerified: true,
-      canViewSharedCalendar: true,
-      canViewFinance: true,
-      childSafeMode: false,
-      isDemo: true,
-    },
-    {
-      id: 'demo-fm-2',
-      ownerId: DEMO_OWNER_ID,
-      familyId: DEMO_FAMILY_ID,
-      displayName: 'Siti Rahma (Pasangan)',
-      role: 'adult',
-      whatsappPhone: '+6281200000002',
-      whatsappVerified: true,
-      canViewSharedCalendar: true,
-      canViewFinance: true,
-      childSafeMode: false,
-      isDemo: true,
-    },
-    {
-      id: 'demo-fm-3',
-      ownerId: DEMO_OWNER_ID,
-      familyId: DEMO_FAMILY_ID,
-      displayName: 'Raka Pratama (Anak)',
-      role: 'child',
-      whatsappVerified: false,
-      canViewSharedCalendar: true,
-      canViewFinance: false,
-      childSafeMode: true,
-      isDemo: true,
-    },
-  ];
-
-  const financeAccounts: FinanceAccountItem[] = [
-    {
-      id: 'demo-acc-1',
-      ownerId: DEMO_OWNER_ID,
-      name: 'Rekening Utama Operasional',
-      type: 'Bank',
-      balance: 28500000,
-      currency: 'IDR',
-      visibility: 'private',
-    },
-    {
-      id: 'demo-acc-2',
-      ownerId: DEMO_OWNER_ID,
-      name: 'Tabungan Keluarga & Darurat',
-      type: 'Savings',
-      balance: 64000000,
-      currency: 'IDR',
-      visibility: 'shared',
-    },
-    {
-      id: 'demo-acc-3',
-      ownerId: DEMO_OWNER_ID,
-      name: 'Dompet Digital Harian',
-      type: 'E-Wallet',
-      balance: 2150000,
-      currency: 'IDR',
-      visibility: 'private',
-    },
-  ];
-
-  const transactions: TransactionItem[] = [
-    {
-      id: 'demo-tx-1',
-      ownerId: DEMO_OWNER_ID,
-      type: 'income',
-      amount: 24500000,
-      category: 'Gaji & Konsultasi',
-      description: 'Pendapatan Utama Bulan Ini',
-      paymentMethod: 'Transfer Bank',
-      date: isoDayOffset(-4),
-      visibility: 'private',
-      isDemo: true,
-    },
-    {
-      id: 'demo-tx-2',
-      ownerId: DEMO_OWNER_ID,
-      type: 'expense',
-      amount: 3250000,
-      category: 'Belanja Keluarga',
-      description: 'Kebutuhan Pokok & Dapur Bulanan',
-      paymentMethod: 'QRIS / Debit',
-      date: isoDayOffset(-2),
-      visibility: 'private',
-      isDemo: true,
-    },
-    {
-      id: 'demo-tx-3',
-      ownerId: DEMO_OWNER_ID,
-      type: 'expense',
-      amount: 1450000,
-      category: 'Transportasi',
-      description: 'BBM, Tol, dan Parkir Kantor',
-      paymentMethod: 'E-Wallet',
-      date: yesterday,
-      visibility: 'private',
-      isDemo: true,
-    },
-    {
-      id: 'demo-tx-4',
-      ownerId: DEMO_OWNER_ID,
-      type: 'expense',
-      amount: 1850000,
-      category: 'Pendidikan',
-      description: 'Les Bahasa Inggris & Buku Sekolah Raka',
-      paymentMethod: 'Transfer Bank',
-      date: today,
-      visibility: 'private',
-      isDemo: true,
-    },
-  ];
-
-  const currentMonth = today.slice(0, 7);
-  const budgets: BudgetItem[] = [
-    { id: 'demo-bdg-1', ownerId: DEMO_OWNER_ID, category: 'Belanja Keluarga', monthlyLimit: 5000000, month: currentMonth, visibility: 'private' },
-    { id: 'demo-bdg-2', ownerId: DEMO_OWNER_ID, category: 'Transportasi', monthlyLimit: 2500000, month: currentMonth, visibility: 'private' },
-    { id: 'demo-bdg-3', ownerId: DEMO_OWNER_ID, category: 'Pendidikan', monthlyLimit: 3000000, month: currentMonth, visibility: 'private' },
-    { id: 'demo-bdg-4', ownerId: DEMO_OWNER_ID, category: 'Tagihan Utilitas', monthlyLimit: 2200000, month: currentMonth, visibility: 'private' },
-  ];
-
-  const bills: BillItem[] = [
-    {
-      id: 'demo-bill-1',
-      ownerId: DEMO_OWNER_ID,
-      title: 'Tagihan Listrik PLN Rumah',
-      amount: 890000,
-      dueDate: isoDayOffset(3),
-      recurring: 'Bulanan',
-      status: 'unpaid',
-      visibility: 'private',
-    },
-    {
-      id: 'demo-bill-2',
-      ownerId: DEMO_OWNER_ID,
-      title: 'Internet Fiber Rumah & Kerja',
-      amount: 550000,
-      dueDate: isoDayOffset(6),
-      recurring: 'Bulanan',
-      status: 'unpaid',
-      visibility: 'private',
-    },
-  ];
-
-  const reminders: ReminderItem[] = [
-    {
-      id: 'demo-rem-1',
-      ownerId: DEMO_OWNER_ID,
-      title: 'Berangkat Rapat Sinkronisasi Produk (Buffer 15 mnt)',
-      type: 'travel',
-      channel: 'whatsapp_muse',
-      recipient: '+6281200000001',
-      scheduledAt: `${today} 08:00`,
-      priority: 'High',
-      status: 'Scheduled',
-      dedupKey: `travel-${today}-demo-ag-1`,
-      visibility: 'private',
-    },
-    {
-      id: 'demo-rem-2',
-      ownerId: DEMO_OWNER_ID,
-      title: 'Jatuh Tempo Tagihan Listrik PLN',
-      type: 'bill',
-      channel: 'fcm',
-      scheduledAt: `${isoDayOffset(2)} 09:00`,
-      priority: 'High',
-      status: 'Scheduled',
-      dedupKey: `bill-demo-bill-1`,
-      visibility: 'private',
-    },
-  ];
-
-  const notificationLogs: NotificationLogItem[] = [
-    {
-      id: 'demo-nlog-1',
-      ownerId: DEMO_OWNER_ID,
-      reminderId: 'demo-rem-1',
-      channel: 'whatsapp_muse',
-      status: 'pending_config',
-      message: '[Demo] Simulasi pengingat tidak dikirim ke WhatsApp nyata karena berjalan dalam Demo Mode.',
-      createdAt: new Date().toISOString(),
-    },
-  ];
-
-  const notes: KnowledgeNoteItem[] = [
-    {
-      id: 'demo-note-1',
-      ownerId: DEMO_OWNER_ID,
-      title: 'Keputusan Arsitektur Vendor Q1',
-      content: 'Prioritaskan vendor dengan SLA pengiriman maksimal 24 jam di Jabodetabek dan API tracking real-time.',
-      category: 'decision',
-      tags: ['bisnis', 'logistik'],
-      projectId: 'demo-proj-1',
-      visibility: 'private',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-    {
-      id: 'demo-note-2',
-      ownerId: DEMO_OWNER_ID,
-      title: 'Ide Fitur Automasi Laporan Mingguan Keluarga',
-      content: 'Kirim ringkasan jadwal sekolah Raka dan kebutuhan belanja rumah setiap Minggu pukul 19:00 WIB.',
-      category: 'idea',
-      tags: ['keluarga', 'rutinitas'],
-      visibility: 'shared',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-  ];
-
-  const memories: AIMemoryItem[] = [
-    {
-      id: 'demo-mem-1',
-      ownerId: DEMO_OWNER_ID,
-      memoryType: 'preference',
-      factType: 'preference',
-      content: 'Jam fokus produktif utama pukul 08:30–11:30 WIB; hindari penjadwalan tugas berat pukul 12:00–13:00 WIB (istirahat).',
-      source: 'Pengaturan Rutinitas Pengguna',
-      retentionDays: 365,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-    {
-      id: 'demo-mem-2',
-      ownerId: DEMO_OWNER_ID,
-      memoryType: 'routine',
-      factType: 'fact',
-      content: 'Pengingat keberangkatan selalu menambahkan buffer keselamatan minimal 15 menit.',
-      source: 'Preferensi Perjalanan',
-      retentionDays: 365,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-  ];
-
+export const INITIAL_DEMO_DATA = (): DailyMateDataset => {
   const automationRules: AutomationRuleItem[] = [
     {
       id: 'rule-smart-task',
@@ -522,20 +86,6 @@ export const INITIAL_DEMO_DATA = () => {
     },
   ];
 
-  const auditLogs: AuditLogItem[] = [
-    {
-      id: 'demo-audit-1',
-      ownerId: DEMO_OWNER_ID,
-      actor: 'DailyMate AI',
-      action: 'Mendeteksi tugas terlambat (Finalisasi Anggaran) & menyiapkan rekomendasi slot pagi',
-      targetCollection: 'tasks',
-      targetId: 'demo-task-1',
-      policyLevel: 'confirm',
-      reversible: true,
-      createdAt: new Date().toISOString(),
-    },
-  ];
-
   const defaultWidgets: DashboardWidgetConfig[] = [
     { id: 'today_agenda', label: "Today's Agenda", visible: true },
     { id: 'upcoming_events', label: 'Upcoming Events', visible: true },
@@ -549,21 +99,21 @@ export const INITIAL_DEMO_DATA = () => {
   ];
 
   return {
-    agendas,
-    projects,
-    milestones,
-    tasks,
-    familyMembers,
-    financeAccounts,
-    transactions,
-    budgets,
-    bills,
-    reminders,
-    notificationLogs,
-    notes,
-    memories,
+    agendas: [],
+    projects: [],
+    milestones: [],
+    tasks: [],
+    familyMembers: [],
+    financeAccounts: [],
+    transactions: [],
+    budgets: [],
+    bills: [],
+    reminders: [],
+    notificationLogs: [],
+    notes: [],
+    memories: [],
     automationRules,
-    auditLogs,
+    auditLogs: [],
     defaultWidgets,
   };
 };

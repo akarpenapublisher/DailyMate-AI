@@ -6,18 +6,129 @@
     --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* DailyMate design tokens — Clean & profesional */
+    --dm-brand: #2563eb;        /* blue-600 */
+    --dm-brand-hover: #1d4ed8;  /* blue-700 */
+    --dm-brand-soft: #eff6ff;   /* blue-50 */
+    --dm-ink: #0f172a;          /* slate-900 */
+    --dm-ink-soft: #334155;     /* slate-700 */
+    --dm-muted: #64748b;        /* slate-500 */
+    --dm-line: #e2e8f0;         /* slate-200 */
+    --dm-surface: #ffffff;
+    --dm-surface-soft: #f8fafc; /* slate-50 */
+    --dm-success: #059669;      /* emerald-600 */
+    --dm-radius: 1rem;          /* 16px — konsisten untuk semua kartu */
+  }
+
+  .dark {
+    --dm-brand-soft: #172554;   /* blue-950 */
+    --dm-ink: #f1f5f9;          /* slate-100 */
+    --dm-ink-soft: #cbd5e1;     /* slate-300 */
+    --dm-muted: #94a3b8;        /* slate-400 */
+    --dm-line: #1e293b;         /* slate-800 */
+    --dm-surface: #0f172a;      /* slate-900 */
+    --dm-surface-soft: #020617; /* slate-950 */
   }
 
   body {
     font-family: var(--font-sans);
+    background-color: var(--dm-surface-soft);
+    color: var(--dm-ink);
+    -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
 
   .font-mono, .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--dm-brand);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: #bfdbfe;
+  }
+}
+
+/* Kartu, tombol, dan input standar DailyMate — dipakai semua halaman */
+@layer components {
+  .dm-card {
+    background-color: var(--dm-surface);
+    border: 1px solid var(--dm-line);
+    border-radius: var(--dm-radius);
+  }
+
+  .dm-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1rem;
+    border: 1px solid var(--dm-line);
+    color: var(--dm-ink-soft);
+    background-color: var(--dm-surface);
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    cursor: pointer;
+  }
+
+  .dm-btn:hover {
+    background-color: var(--dm-surface-soft);
+  }
+
+  .dm-btn-primary {
+    background-color: var(--dm-brand);
+    border-color: var(--dm-brand);
+    color: #ffffff;
+  }
+
+  .dm-btn-primary:hover {
+    background-color: var(--dm-brand-hover);
+    border-color: var(--dm-brand-hover);
+  }
+
+  .dm-input {
+    border-radius: 0.75rem;
+    border: 1px solid var(--dm-line);
+    background-color: var(--dm-surface-soft);
+    padding: 0.5rem 0.875rem;
+    font-size: 0.875rem;
+    color: var(--dm-ink);
+    width: 100%;
+  }
+
+  .dm-input::placeholder {
+    color: var(--dm-muted);
+  }
+
+  .dm-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 9999px;
+    padding: 0.125rem 0.625rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    background-color: var(--dm-brand-soft);
+    color: var(--dm-brand);
+  }
+
+  .dm-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.5rem;
+    padding: 2.5rem 1.5rem;
   }
 }
 

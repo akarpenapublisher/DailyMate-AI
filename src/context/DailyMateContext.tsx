@@ -181,10 +181,29 @@ function makeId(prefix: string): string {
   return `${prefix}_${rand}`;
 }
 
+/**
+ * Penyimpanan lokal (localStorage) untuk pengguna yang belum masuk.
+ * Semua data yang dicatat tanpa login tersimpan di perangkat ini, jadi
+ * agenda/tugas tidak hilang saat halaman dimuat ulang. Saat pengguna
+ * masuk dengan Google, Firestore menjadi sumber data utama.
+ */
+const LOCAL_STORAGE_KEY = 'dailymate_local_v1';
+
+function readLocalCollection<T>(key: string): T[] {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    return Array.isArray(parsed[key]) ? (parsed[key] as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function DailyMateProvider({ children }: { children: React.ReactNode }) {
   const initialDemo = useMemo(() => INITIAL_DEMO_DATA(), []);
 
-  const [mode, setModeState] = useState<AppMode>('demo');
+  const [mode, setModeState] = useState<AppMode>('live');
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [googleAccessToken, setGoogleAccessToken] = useState<string | null>(null);
@@ -207,23 +226,53 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
 
-  // Domain States (initialized with Demo Data when in Demo Mode)
-  const [agendas, setAgendas] = useState<AgendaItem[]>(initialDemo.agendas);
-  const [tasks, setTasks] = useState<TaskItem[]>(initialDemo.tasks);
-  const [projects, setProjects] = useState<ProjectItem[]>(initialDemo.projects);
-  const [milestones, setMilestones] = useState<MilestoneItem[]>(initialDemo.milestones);
-  const [familyMembers, setFamilyMembers] = useState<FamilyMemberItem[]>(initialDemo.familyMembers);
-  const [financeAccounts, setFinanceAccounts] = useState<FinanceAccountItem[]>(initialDemo.financeAccounts);
-  const [transactions, setTransactions] = useState<TransactionItem[]>(initialDemo.transactions);
-  const [budgets, setBudgets] = useState<BudgetItem[]>(initialDemo.budgets);
-  const [bills, setBills] = useState<BillItem[]>(initialDemo.bills);
-  const [reminders, setReminders] = useState<ReminderItem[]>(initialDemo.reminders);
-  const [notificationLogs, setNotificationLogs] = useState<NotificationLogItem[]>(initialDemo.notificationLogs);
-  const [notes, setNotes] = useState<KnowledgeNoteItem[]>(initialDemo.notes);
-  const [memories, setMemories] = useState<AIMemoryItem[]>(initialDemo.memories);
+  // Domain States — dimulai KOSONG; data lokal dimuat dari localStorage,
+  // data cloud dimuat dari Firestore setelah pengguna masuk dengan Google.
+  const [agendas, setAgendas] = useState<AgendaItem[]>(() => readLocalCollection<AgendaItem>('agendas'));
+  const [tasks, setTasks] = useState<TaskItem[]>(() => readLocalCollection<TaskItem>('tasks'));
+  const [projects, setProjects] = useState<ProjectItem[]>(() => readLocalCollection<ProjectItem>('projects'));
+  const [milestones, setMilestones] = useState<MilestoneItem[]>(() => readLocalCollection<MilestoneItem>('milestones'));
+  const [familyMembers, setFamilyMembers] = useState<FamilyMemberItem[]>(() => readLocalCollection<FamilyMemberItem>('familyMembers'));
+  const [financeAccounts, setFinanceAccounts] = useState<FinanceAccountItem[]>(() => readLocalCollection<FinanceAccountItem>('financeAccounts'));
+  const [transactions, setTransactions] = useState<TransactionItem[]>(() => readLocalCollection<TransactionItem>('transactions'));
+  const [budgets, setBudgets] = useState<BudgetItem[]>(() => readLocalCollection<BudgetItem>('budgets'));
+  const [bills, setBills] = useState<BillItem[]>(() => readLocalCollection<BillItem>('bills'));
+  const [reminders, setReminders] = useState<ReminderItem[]>(() => readLocalCollection<ReminderItem>('reminders'));
+  const [notificationLogs, setNotificationLogs] = useState<NotificationLogItem[]>(() => readLocalCollection<NotificationLogItem>('notificationLogs'));
+  const [notes, setNotes] = useState<KnowledgeNoteItem[]>(() => readLocalCollection<KnowledgeNoteItem>('notes'));
+  const [memories, setMemories] = useState<AIMemoryItem[]>(() => readLocalCollection<AIMemoryItem>('memories'));
   const [automationRules, setAutomationRules] = useState<AutomationRuleItem[]>(initialDemo.automationRules);
-  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(initialDemo.auditLogs);
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(() => readLocalCollection<AuditLogItem>('auditLogs'));
   const [widgets, setWidgets] = useState<DashboardWidgetConfig[]>(initialDemo.defaultWidgets);
+
+  // Simpan data lokal ke localStorage setiap kali berubah (hanya saat belum masuk,
+  // karena saat masuk Firestore yang menyimpan data).
+  useEffect(() => {
+    if (user) return;
+    try {
+      window.localStorage.setItem(
+        LOCAL_STORAGE_KEY,
+        JSON.stringify({
+          agendas,
+          tasks,
+          projects,
+          milestones,
+          familyMembers,
+          financeAccounts,
+          transactions,
+          budgets,
+          bills,
+          reminders,
+          notificationLogs,
+          notes,
+          memories,
+          auditLogs,
+        })
+      );
+    } catch {
+      // Penyimpanan penuh / tidak tersedia: data tetap ada di memori sesi ini.
+    }
+  }, [user, agendas, tasks, projects, milestones, familyMembers, financeAccounts, transactions, budgets, bills, reminders, notificationLogs, notes, memories, auditLogs]);
 
   const [integrations, setIntegrations] = useState<IntegrationStateInfo[]>([]);
   const [webhookUrl, setWebhookUrl] = useState<string>('');
@@ -257,44 +306,26 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = useCallback((t: ThemeMode) => setThemeState(t), []);
 
-  const loadDemoDataset = useCallback(() => {
-    const fresh = INITIAL_DEMO_DATA();
-    setAgendas(fresh.agendas);
-    setTasks(fresh.tasks);
-    setProjects(fresh.projects);
-    setMilestones(fresh.milestones);
-    setFamilyMembers(fresh.familyMembers);
-    setFinanceAccounts(fresh.financeAccounts);
-    setTransactions(fresh.transactions);
-    setBudgets(fresh.budgets);
-    setBills(fresh.bills);
-    setReminders(fresh.reminders);
-    setNotificationLogs(fresh.notificationLogs);
-    setNotes(fresh.notes);
-    setMemories(fresh.memories);
-    setAutomationRules(fresh.automationRules);
-    setAuditLogs(fresh.auditLogs);
+  // Memuat kembali data lokal dari localStorage (dipakai setelah logout).
+  const loadLocalDataset = useCallback(() => {
+    setAgendas(readLocalCollection<AgendaItem>('agendas'));
+    setTasks(readLocalCollection<TaskItem>('tasks'));
+    setProjects(readLocalCollection<ProjectItem>('projects'));
+    setMilestones(readLocalCollection<MilestoneItem>('milestones'));
+    setFamilyMembers(readLocalCollection<FamilyMemberItem>('familyMembers'));
+    setFinanceAccounts(readLocalCollection<FinanceAccountItem>('financeAccounts'));
+    setTransactions(readLocalCollection<TransactionItem>('transactions'));
+    setBudgets(readLocalCollection<BudgetItem>('budgets'));
+    setBills(readLocalCollection<BillItem>('bills'));
+    setReminders(readLocalCollection<ReminderItem>('reminders'));
+    setNotificationLogs(readLocalCollection<NotificationLogItem>('notificationLogs'));
+    setNotes(readLocalCollection<KnowledgeNoteItem>('notes'));
+    setMemories(readLocalCollection<AIMemoryItem>('memories'));
+    setAuditLogs(readLocalCollection<AuditLogItem>('auditLogs'));
     setActiveRolePreview('owner');
   }, []);
 
-  const clearLiveDataset = useCallback(() => {
-    setAgendas([]);
-    setTasks([]);
-    setProjects([]);
-    setMilestones([]);
-    setFamilyMembers([]);
-    setFinanceAccounts([]);
-    setTransactions([]);
-    setBudgets([]);
-    setBills([]);
-    setReminders([]);
-    setNotificationLogs([]);
-    setNotes([]);
-    setMemories([]);
-    setAuditLogs([]);
-  }, []);
-
-  const ownerUid = mode === 'live' && user ? user.uid : 'demo-user-irfan';
+  const ownerUid = mode === 'live' && user ? user.uid : 'local-user';
 
   const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
     if (mode === 'live' && user) {
@@ -305,7 +336,7 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
       };
     }
     return {
-      'X-DailyMate-Mode': 'demo',
+      'X-DailyMate-Mode': mode,
       'Content-Type': 'application/json',
     };
   }, [mode, user]);
@@ -456,32 +487,32 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
       };
       void initProfile();
       void refreshLiveData();
-    } else if (mode === 'demo') {
-      loadDemoDataset();
     }
-  }, [mode, authReady, user, refreshLiveData, loadDemoDataset]);
+    // Tanpa pengguna: data lokal sudah dimuat sebagai state awal, tidak ada
+    // yang perlu dimuat ulang dari server.
+  }, [mode, authReady, user, refreshLiveData]);
 
   useEffect(() => {
     void refreshIntegrations();
   }, [refreshIntegrations, mode, user]);
 
+  // Mode Demo sudah dihapus: aplikasi selalu berjalan dengan data nyata.
+  // `setMode` dipertahankan untuk kompatibilitas pemanggil lama.
   const setMode = useCallback(
     (nextMode: AppMode) => {
-      if (nextMode === 'live' && !user) {
+      if (nextMode === 'demo') {
+        notify('Mode Demo sudah dihapus. DailyMate kini selalu memakai data nyata Anda.', 'info');
+        return;
+      }
+      if (!user) {
         setAuthModalOpen(true);
         notify('Silakan masuk terlebih dahulu untuk mengaktifkan Live Mode.', 'info');
         return;
       }
-      setModeState(nextMode);
-      if (nextMode === 'demo') {
-        loadDemoDataset();
-        notify('Beralih ke Demo Mode ([Contoh]). Data aman untuk simulasi.', 'info');
-      } else {
-        clearLiveDataset();
-        notify('Live Mode aktif. Terhubung ke Firebase Firestore.', 'success');
-      }
+      setModeState('live');
+      notify('Live Mode aktif. Terhubung ke Firebase Firestore.', 'success');
     },
-    [user, loadDemoDataset, clearLiveDataset, notify]
+    [user, notify]
   );
 
   const handleGoogleSignIn = useCallback(async () => {
@@ -503,10 +534,10 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
     clearCachedGoogleAccessToken();
     setGoogleAccessToken(null);
     setUser(null);
-    setModeState('demo');
-    loadDemoDataset();
-    notify('Anda telah keluar. Kembali ke Demo Mode.', 'info');
-  }, [loadDemoDataset, notify]);
+    setModeState('live');
+    loadLocalDataset();
+    notify('Anda telah keluar. Data lokal Anda tetap tersimpan di perangkat ini.', 'info');
+  }, [loadLocalDataset, notify]);
 
   const appendAudit = useCallback(
     async (
@@ -554,81 +585,21 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
     [mode, ownerUid, user]
   );
 
-  // Load sample template explicitly into user's Firestore account
+  // Data contoh sudah dihapus dari DailyMate (Des 2026). Fungsi ini
+  // dipertahankan agar pemanggil lama tidak rusak; kini hanya memberi tahu
+  // pengguna bahwa aplikasi dimulai kosong.
   const loadSampleDataToLiveAccount = useCallback(async () => {
-    if (mode !== 'live' || !user) {
-      notify('Masuk ke Live Mode terlebih dahulu untuk menyalin template contoh.', 'error');
-      return;
-    }
-    const sample = INITIAL_DEMO_DATA();
-    setLoadingLive(true);
-    try {
-      const famId = makeId('fam');
-      await setDoc(doc(db, 'families', famId), {
-        ownerId: user.uid,
-        name: 'Keluarga Utama',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+    notify(
+      'Data contoh sudah dihapus dari DailyMate. Aplikasi dimulai kosong — tambahkan agenda dan tugas Anda sendiri.',
+      'info'
+    );
+  }, [notify]);
 
-      for (const ag of sample.agendas.slice(0, 3)) {
-        const id = makeId('ag');
-        await setDoc(
-          doc(db, 'agendas', id),
-          cleanUndefined({
-            ownerId: user.uid,
-            familyId: famId,
-            title: ag.title,
-            description: ag.description,
-            category: ag.category,
-            startDate: ag.startDate,
-            startTime: ag.startTime,
-            endDate: ag.endDate,
-            endTime: ag.endTime,
-            timezone: ag.timezone,
-            location: ag.location,
-            priority: ag.priority,
-            status: ag.status,
-            visibility: ag.visibility,
-            reminderMinutes: ag.reminderMinutes,
-            notes: ag.notes,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          })
-        );
-      }
-
-      for (const t of sample.tasks.slice(0, 3)) {
-        const id = makeId('task');
-        await setDoc(
-          doc(db, 'tasks', id),
-          cleanUndefined({
-            ownerId: user.uid,
-            familyId: famId,
-            title: t.title,
-            description: t.description,
-            status: t.status,
-            priority: t.priority,
-            deadline: t.deadline,
-            assigneeName: t.assigneeName,
-            progress: t.progress,
-            visibility: t.visibility,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          })
-        );
-      }
-
-      await refreshLiveData();
-      notify('Template jadwal & tugas contoh berhasil disalin ke akun Firestore Anda.', 'success');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal menyalin template contoh.', 'error');
-    } finally {
-      setLoadingLive(false);
-    }
-  }, [mode, user, refreshLiveData, notify]);
 
   // --- AGENDA CRUD ---
+  // Setiap agenda yang dibuat langsung dicoba dikirim ke Google Calendar
+  // (bila pengguna sudah masuk dengan Google). Agenda tetap tersimpan di
+  // DailyMate meskipun pengiriman ke Google Calendar gagal.
   const addAgenda = useCallback(
     async (input: Omit<AgendaItem, 'id' | 'ownerId'>): Promise<AgendaItem> => {
       const id = makeId('ag');
@@ -637,12 +608,32 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
         id,
         ownerId: ownerUid,
         timezone: input.timezone || 'Asia/Jakarta',
-        isDemo: mode === 'demo',
+        isDemo: false,
       };
 
       setAgendas((prev) => [newItem, ...prev]);
       await appendAudit(`Membuat agenda: ${input.title}`, 'agendas', id, 'manual');
 
+      // 1) Google Calendar: buat event yang sama (lewati bila agenda ini
+      //    memang berasal dari Google Calendar / sudah punya event id).
+      let googleEventId = input.googleCalendarEventId;
+      if (googleAccessToken && !googleEventId) {
+        try {
+          googleEventId = await pushAgendaToGoogleCalendar(googleAccessToken, newItem);
+          if (googleEventId) {
+            setAgendas((prev) =>
+              prev.map((a) => (a.id === id ? { ...a, googleCalendarEventId: googleEventId } : a))
+            );
+          }
+        } catch {
+          notify(
+            'Agenda tersimpan di DailyMate, tetapi gagal dikirim ke Google Calendar. Coba sinkronkan lagi dari halaman Kalender.',
+            'error'
+          );
+        }
+      }
+
+      // 2) Firestore (bila masuk dengan Google).
       if (mode === 'live' && user) {
         try {
           await setDoc(
@@ -665,7 +656,7 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
               reminderMinutes: input.reminderMinutes,
               recurrence: input.recurrence,
               notes: input.notes?.slice(0, 2000),
-              googleCalendarEventId: input.googleCalendarEventId,
+              googleCalendarEventId: googleEventId,
               idempotencyKey: input.idempotencyKey,
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
@@ -675,9 +666,9 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
           handleFirestoreError(err, OperationType.CREATE, `agendas/${id}`);
         }
       }
-      return newItem;
+      return googleEventId ? { ...newItem, googleCalendarEventId: googleEventId } : newItem;
     },
-    [mode, ownerUid, user, appendAudit]
+    [mode, ownerUid, user, appendAudit, googleAccessToken, notify]
   );
 
   const updateAgenda = useCallback(
@@ -700,6 +691,47 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
         existing as unknown as Record<string, unknown>
       );
 
+      // Google Calendar: perbarui event yang sama, buat bila belum ada, atau
+      // hapus event-nya bila agenda dibatalkan. Perubahan tetap tersimpan di
+      // DailyMate meskipun sinkronisasi ke Google Calendar gagal.
+      let effectivePatch = patch;
+      if (googleAccessToken) {
+        const merged: AgendaItem = { ...existing, ...patch };
+        const contentChanged = [
+          'title',
+          'description',
+          'category',
+          'startDate',
+          'startTime',
+          'endDate',
+          'endTime',
+          'location',
+          'priority',
+          'reminderMinutes',
+          'recurrence',
+          'notes',
+          'visibility',
+        ].some((k) => k in patch);
+        try {
+          if (patch.status === 'Cancelled' && existing.googleCalendarEventId) {
+            await deleteGoogleCalendarEvent(googleAccessToken, existing.googleCalendarEventId);
+          } else if (contentChanged) {
+            const gId = await pushAgendaToGoogleCalendar(googleAccessToken, merged);
+            if (gId && gId !== existing.googleCalendarEventId) {
+              effectivePatch = { ...patch, googleCalendarEventId: gId };
+              setAgendas((prev) =>
+                prev.map((a) => (a.id === id ? { ...a, googleCalendarEventId: gId } : a))
+              );
+            }
+          }
+        } catch {
+          notify(
+            'Perubahan tersimpan di DailyMate, tetapi gagal disinkronkan ke Google Calendar.',
+            'error'
+          );
+        }
+      }
+
       if (mode === 'live' && user) {
         try {
           const allowedPatch = cleanUndefined({
@@ -718,7 +750,7 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
             reminderMinutes: patch.reminderMinutes,
             recurrence: patch.recurrence,
             notes: patch.notes,
-            googleCalendarEventId: patch.googleCalendarEventId,
+            googleCalendarEventId: effectivePatch.googleCalendarEventId,
             updatedAt: serverTimestamp(),
           });
           await updateDoc(doc(db, 'agendas', id), allowedPatch);
@@ -727,7 +759,7 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [agendas, mode, ownerUid, user, appendAudit, notify]
+    [agendas, mode, ownerUid, user, appendAudit, notify, googleAccessToken]
   );
 
   const deleteAgenda = useCallback(
@@ -743,7 +775,14 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
 
       const executeDelete = async () => {
         if (existing.googleCalendarEventId && googleAccessToken) {
-          await deleteGoogleCalendarEvent(googleAccessToken, existing.googleCalendarEventId);
+          try {
+            await deleteGoogleCalendarEvent(googleAccessToken, existing.googleCalendarEventId);
+          } catch {
+            notify(
+              'Agenda dihapus dari DailyMate, tetapi gagal dihapus dari Google Calendar. Hapus manual dari Google Calendar jika masih muncul.',
+              'error'
+            );
+          }
         }
         setAgendas((prev) => prev.filter((a) => a.id !== id));
         await appendAudit(
@@ -816,7 +855,7 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
       // Push local agendas missing googleCalendarEventId (with confirmation)
       const unpushed = agendas.filter((a) => !a.googleCalendarEventId && a.status !== 'Cancelled');
       if (unpushed.length > 0) {
-        for (const ag of unpushed.slice(0, 5)) {
+        for (const ag of unpushed) {
           const gId = await pushAgendaToGoogleCalendar(googleAccessToken, ag);
           await updateAgenda(ag.id, { googleCalendarEventId: gId }, false, true);
           pushedCount++;
@@ -849,7 +888,7 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
   const addTask = useCallback(
     async (input: Omit<TaskItem, 'id' | 'ownerId'>): Promise<TaskItem> => {
       const id = makeId('task');
-      const item: TaskItem = { ...input, id, ownerId: ownerUid, isDemo: mode === 'demo' };
+      const item: TaskItem = { ...input, id, ownerId: ownerUid, isDemo: false };
       setTasks((prev) => [item, ...prev]);
       if (mode === 'live' && user) {
         try {
@@ -928,7 +967,7 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
   const addProject = useCallback(
     async (input: Omit<ProjectItem, 'id' | 'ownerId'>): Promise<ProjectItem> => {
       const id = makeId('proj');
-      const item: ProjectItem = { ...input, id, ownerId: ownerUid, isDemo: mode === 'demo' };
+      const item: ProjectItem = { ...input, id, ownerId: ownerUid, isDemo: false };
       setProjects((prev) => [item, ...prev]);
       if (mode === 'live' && user) {
         try {
@@ -1189,7 +1228,7 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
 
       const logId = makeId('nlog');
       const logStatus: NotificationLogItem['status'] =
-        mode === 'demo' || input.channel === 'whatsapp_muse' || input.channel === 'email'
+        input.channel === 'whatsapp_muse' || input.channel === 'email'
           ? 'pending_config'
           : 'delivered';
       const newLog: NotificationLogItem = {
@@ -1417,7 +1456,7 @@ export function DailyMateProvider({ children }: { children: React.ReactNode }) {
       .join('; ');
 
     return {
-      userName: user?.displayName || 'Irfan Maulana',
+      userName: user?.displayName || 'Pengguna',
       agendasSummary: todayAgendas || 'Tidak ada agenda mendatang.',
       tasksSummary: openTasks || 'Semua tugas selesai.',
       financeSummary: `Pemasukan tercatat: ${formatIDR(income)}, Pengeluaran tercatat: ${formatIDR(expense)}, Tagihan belum dibayar: ${unpaidBills || 'Tidak ada'}.`,

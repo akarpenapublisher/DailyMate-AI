@@ -37,7 +37,15 @@ function parseGoogleDate(dt?: string, dateOnly?: string): { date: string; time: 
       time: `${parts.hour}:${parts.minute}`,
     };
   }
-  return { date: dateOnly ?? '2026-12-06', time: '09:00' };
+  // Event seharian (date-only): pakai tanggal event itu sendiri; bila tidak
+  // ada sama sekali, pakai tanggal hari ini (WIB), bukan tanggal hardcode.
+  const todayWib = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  return { date: dateOnly ?? todayWib, time: '09:00' };
 }
 
 export async function fetchGoogleCalendarEvents(

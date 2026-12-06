@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { useDailyMate } from '../context/DailyMateContext';
+import { EmptyState } from '../components/common/EmptyState';
 import type { AgendaCategory, AgendaItem, AgendaStatus, PriorityLevel, VisibilityLevel } from '../types/dailymate';
 import { formatTanggalID, getHariTanggalWIB } from '../utils/formatters';
 import { detectAgendaConflicts } from '../utils/scheduling';
@@ -23,6 +24,7 @@ export function CalendarPage() {
     duplicateAgenda,
     syncWithGoogleCalendar,
     googleAccessToken,
+    setAuthModalOpen,
     requestConfirmation,
     notify,
   } = useDailyMate();
@@ -187,6 +189,37 @@ export function CalendarPage() {
         </div>
       </div>
 
+      {/* Google Calendar connection status */}
+      <div className="dm-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 shrink-0">
+            <CalendarIcon className="w-4.5 h-4.5" />
+          </span>
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Google Calendar{' '}
+              <span className={googleAccessToken ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
+                · {googleAccessToken ? 'Terhubung' : 'Belum terhubung'}
+              </span>
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+              {googleAccessToken
+                ? 'Agenda baru, perubahan, dan pembatalan di DailyMate otomatis dikirim ke Google Calendar Anda. Gunakan tombol Sinkron untuk mengimpor event dari Google Calendar.'
+                : 'Masuk dengan Google agar setiap agenda yang Anda catat otomatis tersimpan juga di Google Calendar — dan event dari Google Calendar bisa diimpor ke DailyMate.'}
+            </p>
+          </div>
+        </div>
+        {!googleAccessToken && (
+          <button
+            type="button"
+            onClick={() => setAuthModalOpen(true)}
+            className="dm-btn dm-btn-primary shrink-0"
+          >
+            Hubungkan Google Calendar
+          </button>
+        )}
+      </div>
+
       {/* Create Agenda Form */}
       {formOpen && (
         <form
@@ -346,10 +379,12 @@ export function CalendarPage() {
       {/* Agenda List */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
         {filteredAgendas.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
-            <CalendarIcon className="w-8 h-8 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
-            Belum ada agenda pada filter ini.
-          </div>
+          <EmptyState
+            title="Belum ada agenda pada filter ini"
+            description="Buat agenda pertama Anda — agenda akan tersimpan di DailyMate dan, bila Google Calendar terhubung, otomatis muncul di kalender Google Anda."
+            actionLabel="Agenda Baru"
+            onAction={() => setFormOpen(true)}
+          />
         ) : (
           filteredAgendas.map((item) => {
             const overlap = detectAgendaConflicts(item, agendas);

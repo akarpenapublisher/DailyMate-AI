@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import express from 'express';
+import express, { type Request, type Response } from 'express';
 import firebaseConfig from '../../firebase-applet-config.json' with { type: 'json' };
 import { INITIAL_DEMO_DATA } from '../data/demoData';
 import type { IntegrationStateInfo } from '../types/dailymate';
@@ -108,7 +108,13 @@ apiRouter.get('/integrations/status', requireAuth, (req: AuthenticatedRequest, r
       name: 'Google Calendar & Drive OAuth 2.0',
       status: firebaseConfig.oAuthClientId ? 'Not Connected' : 'Configuration Required',
       details: 'Memerlukan izin Sign-In Google dari sisi klien untuk menyinkronkan acara Calendar & file Drive.',
-      setupGuide: ['Masuk menggunakan tombol Sign in with Google untuk memberikan akses Calendar & Drive.'],
+      setupGuide: [
+        'Masuk menggunakan tombol Sign in with Google untuk memberikan akses Calendar & Drive.',
+        'Di Google Cloud Console: aktifkan Google Calendar API untuk proyek Firebase ini.',
+        'Di Firebase Console > Authentication > Settings: tambahkan dailymate-ai.vercel.app sebagai Authorized domain.',
+        'Redirect URI OAuth: https://dailymate-ai.vercel.app/__/auth/handler',
+        'Detail langkah ada di GOOGLE_CALENDAR_SETUP.md di repositori.',
+      ],
     },
     {
       provider: 'muse_ai',
@@ -151,6 +157,120 @@ apiRouter.get('/integrations/status', requireAuth, (req: AuthenticatedRequest, r
   });
 });
 
+// --- Google Calendar Proxy (server-side) ---
+// Dipakai saat server Express berjalan (pengembangan lokal / AI Studio).
+// Token akses Google milik pengguna dikirim lewat header X-Google-Access-Token
+// (token ini diperoleh dari Sign in with Google di klien, scope calendar.events).
+// CATATAN: di deployment Vercel saat ini server Express tidak berjalan sebagai
+// layanan yang selalu aktif, sehingga klien memakai pemanggilan langsung ke
+// Google Calendar API (src/services/googleCalendarService.ts). Endpoint proxy
+// ini tetap tersedia untuk deployment yang menjalankan server Node.
+// Token Google TIDAK pernah disimpan di server.
+const GOOGLE_CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
+
+function getGoogleAccessToken(req: Request): string | null {
+  const header = req.header('X-Google-Access-Token');
+  return header && header.trim() ? header.trim() : null;
+}
+
+async function proxyGoogleCalendar(
+  req: Request,
+  res: Response,
+  path: string,
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  body?: Record<string, unknown>
+): Promise<void> {
+  const token = getGoogleAccessToken(req);
+  if (!token) {
+    res.status(401).json({ error: 'Header X-Google-Access-Token wajib diisi.' });
+    return;
+  }
+  try {
+    const upstream = await fetch(`${GOOGLE_CALENDAR_API}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const text = await upstream.text();
+    let data: unknown = null;
+    try {
+      data = text ? (JSON.parse(text) as unknown) : null;
+    } catch {
+      data = { raw: text };
+    }
+    res.status(upstream.status).json(data);
+  } catch (err) {
+    res.status(502).json({
+      error: err instanceof Error ? err.message : 'Gagal menghubungi Google Calendar API.',
+    });
+  }
+}
+
+// GET /api/v1/calendar/events?timeMin=&timeMax=&maxResults= — baca event kalender utama.
+apiRouter.get('/calendar/events', async (req, res) => {
+  const qs = new URLSearchParams({
+    singleEvents: 'true',
+    orderBy: 'startTime',
+    maxResults: typeof req.query.maxResults === 'string' ? req.query.maxResults : '50',
+  });
+  if (typeof req.query.timeMin === 'string') qs.set('timeMin', req.query.timeMin);
+  if (typeof req.query.timeMax === 'string') qs.set('timeMax', req.query.timeMax);
+  await proxyGoogleCalendar(req, res, `/calendars/primary/events?${qs.toString()}`, 'GET');
+});
+
+// POST /api/v1/calendar/events — buat event. Body: { summary, start, end, description?, location?, extendedProperties? }
+apiRouter.post('/calendar/events', async (req, res) => {
+  const summary = sanitizeText(req.body?.summary, 160);
+  const start = req.body?.start as Record<string, unknown> | undefined;
+  const end = req.body?.end as Record<string, unknown> | undefined;
+  if (!summary || !start || !end) {
+    res.status(400).json({ error: 'summary, start, dan end wajib diisi.' });
+    return;
+  }
+  const body: Record<string, unknown> = {
+    summary,
+    start,
+    end,
+    description: sanitizeText(req.body?.description, 2000) || undefined,
+    location: sanitizeText(req.body?.location, 300) || undefined,
+  };
+  if (req.body?.extendedProperties && typeof req.body.extendedProperties === 'object') {
+    body.extendedProperties = req.body.extendedProperties;
+  }
+  await proxyGoogleCalendar(req, res, '/calendars/primary/events', 'POST', body);
+});
+
+// PATCH /api/v1/calendar/events/:id — ubah event. Body: sebagian field event.
+apiRouter.patch('/calendar/events/:id', async (req, res) => {
+  const eventId = sanitizeText(req.params.id, 200);
+  if (!eventId) {
+    res.status(400).json({ error: 'ID event wajib diisi.' });
+    return;
+  }
+  const allowed = ['summary', 'description', 'location', 'start', 'end', 'status', 'extendedProperties'];
+  const body: Record<string, unknown> = {};
+  for (const key of allowed) {
+    if (req.body?.[key] !== undefined) body[key] = req.body[key];
+  }
+  if (typeof body.summary === 'string') body.summary = sanitizeText(body.summary, 160);
+  if (typeof body.description === 'string') body.description = sanitizeText(body.description, 2000);
+  if (typeof body.location === 'string') body.location = sanitizeText(body.location, 300);
+  await proxyGoogleCalendar(req, res, `/calendars/primary/events/${encodeURIComponent(eventId)}`, 'PATCH', body);
+});
+
+// DELETE /api/v1/calendar/events/:id — hapus event.
+apiRouter.delete('/calendar/events/:id', async (req, res) => {
+  const eventId = sanitizeText(req.params.id, 200);
+  if (!eventId) {
+    res.status(400).json({ error: 'ID event wajib diisi.' });
+    return;
+  }
+  await proxyGoogleCalendar(req, res, `/calendars/primary/events/${encodeURIComponent(eventId)}`, 'DELETE');
+});
+
 // Muse AI WhatsApp Webhook (Authenticated via HMAC signature / shared secret, NOT browser auth)
 apiRouter.post('/muse/webhook', async (req, res) => {
   const rawBody = JSON.stringify(req.body ?? {});
@@ -182,10 +302,12 @@ apiRouter.post('/muse/webhook', async (req, res) => {
     return;
   }
 
-  // Validate sender against authorized family registry passed or server demo registry
+  // Validate sender against authorized family registry passed by the caller.
+  // Tanpa daftar anggota yang sah, tidak ada pengirim yang diizinkan
+  // (data contoh sudah dihapus — jangan pernah memakai daftar dummy).
   const allowedMembers = Array.isArray(req.body?.authorizedMembers)
     ? req.body.authorizedMembers
-    : INITIAL_DEMO_DATA().familyMembers;
+    : [];
 
   const senderAuth = resolveMuseWhatsAppMember(senderPhone, allowedMembers);
   if (!senderAuth.authorized) {
