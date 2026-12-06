@@ -1,0 +1,6 @@
+{
+  "name": "DailyMate AI",
+  "description": "Your Intelligent Family & Personal Secretary — asisten sekretaris digital berbasis AI untuk mengelola agenda, tugas, proyek, keluarga, keuangan, perjalanan, pengetahuan pribadi, dan integrasi WhatsApp melalui Muse AI.",
+  "requestFramePermissions": ["microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

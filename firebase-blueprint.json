@@ -1,0 +1,460 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public/workspace profile metadata for an authenticated DailyMate AI user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "familyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["owner", "adult", "child", "guest"] },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "language": { "type": "string", "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "role", "timezone", "language", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document storing email and WhatsApp number strictly for the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "whatsappNumber": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "email", "createdAt", "updatedAt"]
+    },
+    "Family": {
+      "title": "Family",
+      "description": "Family workspace root entity.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "createdAt", "updatedAt"]
+    },
+    "FamilyMember": {
+      "title": "FamilyMember",
+      "description": "Member entry in a family with role-based permissions.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "familyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberUserId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "adult", "child", "guest"] },
+        "whatsappVerified": { "type": "boolean" },
+        "canViewSharedCalendar": { "type": "boolean" },
+        "canViewFinance": { "type": "boolean" },
+        "childSafeMode": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "familyId", "displayName", "role", "whatsappVerified", "canViewSharedCalendar", "canViewFinance", "childSafeMode", "createdAt", "updatedAt"]
+    },
+    "Agenda": {
+      "title": "Agenda",
+      "description": "Calendar and agenda item with visibility, priority, and optional Google Calendar sync ID.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "familyId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["Personal", "Office", "Business", "Projects", "Organization", "Family"] },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "startTime": { "type": "string", "maxLength": 10 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "endTime": { "type": "string", "maxLength": 10 },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "location": { "type": "string", "maxLength": 300 },
+        "priority": { "type": "string", "enum": ["Urgent", "High", "Medium", "Low"] },
+        "status": { "type": "string", "enum": ["Planned", "Confirmed", "In Progress", "Completed", "Cancelled", "Rescheduled"] },
+        "visibility": { "type": "string", "enum": ["private", "shared", "restricted"] },
+        "reminderMinutes": { "type": "number" },
+        "recurrence": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "googleCalendarEventId": { "type": "string", "maxLength": 256 },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "startDate", "startTime", "endDate", "endTime", "timezone", "priority", "status", "visibility", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Task item with priority, status, deadline, and project linkage.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "familyId": { "type": "string", "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["To Do", "In Progress", "Waiting", "Completed", "Cancelled"] },
+        "priority": { "type": "string", "enum": ["Urgent", "High", "Medium", "Low"] },
+        "deadline": { "type": "string", "maxLength": 32 },
+        "assigneeName": { "type": "string", "maxLength": 120 },
+        "progress": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["private", "shared", "restricted"] },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "status", "priority", "progress", "visibility", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Project workspace container.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "familyId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "maxLength": 64 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "targetCompletion": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["Planning", "Active", "On Hold", "Completed", "Archived"] },
+        "progress": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["private", "shared", "restricted"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "startDate", "targetCompletion", "status", "progress", "visibility", "createdAt", "updatedAt"]
+    },
+    "Milestone": {
+      "title": "Milestone",
+      "description": "Project milestone linked to a project.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["Pending", "Reached", "Delayed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "title", "dueDate", "status", "createdAt", "updatedAt"]
+    },
+    "FinanceAccount": {
+      "title": "FinanceAccount",
+      "description": "Personal or family financial account.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "enum": ["Cash", "Bank", "E-Wallet", "Savings"] },
+        "balance": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 8 },
+        "visibility": { "type": "string", "enum": ["private", "shared"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "type", "balance", "currency", "visibility", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Income or expense transaction in IDR.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "amount": { "type": "number" },
+        "category": { "type": "string", "maxLength": 64 },
+        "description": { "type": "string", "maxLength": 300 },
+        "paymentMethod": { "type": "string", "maxLength": 64 },
+        "date": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "visibility": { "type": "string", "enum": ["private", "shared"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "amount", "category", "description", "date", "visibility", "createdAt", "updatedAt"]
+    },
+    "Budget": {
+      "title": "Budget",
+      "description": "Monthly budget allocation per category.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "maxLength": 64 },
+        "monthlyLimit": { "type": "number" },
+        "month": { "type": "string", "maxLength": 16 },
+        "visibility": { "type": "string", "enum": ["private", "shared"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "category", "monthlyLimit", "month", "visibility", "createdAt", "updatedAt"]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "Recurring or one-time bill obligation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "amount": { "type": "number" },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "recurring": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["unpaid", "paid", "overdue"] },
+        "visibility": { "type": "string", "enum": ["private", "shared"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "amount", "dueDate", "status", "visibility", "createdAt", "updatedAt"]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "Multi-channel reminder schedule entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "type": { "type": "string", "enum": ["agenda", "task_deadline", "overdue_task", "bill", "family", "preparation", "travel", "daily_briefing", "weekly_review"] },
+        "channel": { "type": "string", "enum": ["whatsapp_muse", "fcm", "email", "google_calendar"] },
+        "recipient": { "type": "string", "maxLength": 120 },
+        "scheduledAt": { "type": "string", "maxLength": 40 },
+        "priority": { "type": "string", "enum": ["Urgent", "High", "Medium", "Low"] },
+        "status": { "type": "string", "enum": ["Scheduled", "Sent", "Failed", "Deduplicated"] },
+        "dedupKey": { "type": "string", "maxLength": 128 },
+        "visibility": { "type": "string", "enum": ["private", "shared"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "type", "channel", "scheduledAt", "priority", "status", "visibility", "createdAt", "updatedAt"]
+    },
+    "NotificationLog": {
+      "title": "NotificationLog",
+      "description": "Notification delivery log record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reminderId": { "type": "string", "maxLength": 128 },
+        "channel": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["delivered", "failed", "pending_config"] },
+        "message": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "reminderId", "channel", "status", "createdAt"]
+    },
+    "KnowledgeNote": {
+      "title": "KnowledgeNote",
+      "description": "Personal Knowledge note, idea, or decision archive.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "content": { "type": "string", "maxLength": 4000 },
+        "category": { "type": "string", "enum": ["quick_note", "idea", "important", "decision", "activity"] },
+        "visibility": { "type": "string", "enum": ["private", "shared"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "content", "category", "visibility", "createdAt", "updatedAt"]
+    },
+    "AIMemory": {
+      "title": "AIMemory",
+      "description": "Long-term AI memory item strictly scoped to owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memoryType": { "type": "string", "enum": ["profile", "routine", "preference", "activity", "decision", "project", "family", "finance"] },
+        "factType": { "type": "string", "enum": ["fact", "preference", "inference", "recommendation"] },
+        "content": { "type": "string", "maxLength": 1000 },
+        "source": { "type": "string", "maxLength": 120 },
+        "retentionDays": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memoryType", "factType", "content", "source", "createdAt", "updatedAt"]
+    },
+    "IntegrationConfig": {
+      "title": "IntegrationConfig",
+      "description": "Non-secret integration status and connection metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provider": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["Connected", "Not Connected", "Configuration Required", "Error", "Disabled"] },
+        "lastSyncAt": { "type": "string", "maxLength": 40 },
+        "details": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "provider", "status", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable audit trail for AI automations, webhooks, and critical writes.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actor": { "type": "string", "maxLength": 64 },
+        "action": { "type": "string", "maxLength": 120 },
+        "targetCollection": { "type": "string", "maxLength": 64 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "policyLevel": { "type": "string", "enum": ["auto", "confirm", "restricted", "manual"] },
+        "reversible": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "actor", "action", "targetCollection", "policyLevel", "reversible", "createdAt"]
+    },
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "User workspace preferences, theme, and widget visibility.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "theme": { "type": "string", "enum": ["light", "dark", "system"] },
+        "language": { "type": "string", "enum": ["id", "en"] },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "productiveHours": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "theme", "language", "timezone", "createdAt", "updatedAt"]
+    },
+    "AutomationRule": {
+      "title": "AutomationRule",
+      "description": "Smart scheduling policy level per action category.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actionType": { "type": "string", "maxLength": 64 },
+        "policyLevel": { "type": "string", "enum": ["auto", "confirm", "restricted"] },
+        "protectedRestStart": { "type": "string", "maxLength": 10 },
+        "protectedRestEnd": { "type": "string", "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "actionType", "policyLevel", "createdAt", "updatedAt"]
+    },
+    "AssistantConversation": {
+      "title": "AssistantConversation",
+      "description": "AI secretary conversation turn with retention metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 4000 },
+        "intent": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "role", "content", "createdAt"]
+    },
+    "VoiceTranscript": {
+      "title": "VoiceTranscript",
+      "description": "Voice assistant speech-to-text record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "transcript": { "type": "string", "maxLength": 2000 },
+        "intent": { "type": "string", "maxLength": 64 },
+        "confirmed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "transcript", "confirmed", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User workspace profile (no PII email/phone)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Strictly isolated PII document for the owner."
+    },
+    "/families/{familyId}": {
+      "schema": { "$ref": "#/entities/Family" },
+      "description": "Family workspace root documents."
+    },
+    "/familyMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/FamilyMember" },
+      "description": "Family member records with role and access flags."
+    },
+    "/agendas/{agendaId}": {
+      "schema": { "$ref": "#/entities/Agenda" },
+      "description": "Internal and synced calendar agenda items."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Task manager items."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Project manager records."
+    },
+    "/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/Milestone" },
+      "description": "Project milestones linked to parent projects."
+    },
+    "/financeAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/FinanceAccount" },
+      "description": "Private personal/family financial accounts."
+    },
+    "/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Private income and expense transactions."
+    },
+    "/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/Budget" },
+      "description": "Monthly category budgets."
+    },
+    "/bills/{billId}": {
+      "schema": { "$ref": "#/entities/Bill" },
+      "description": "Bills and recurring payment obligations."
+    },
+    "/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/Reminder" },
+      "description": "Scheduled multi-channel reminders."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationLog" },
+      "description": "Reminder delivery logs."
+    },
+    "/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/KnowledgeNote" },
+      "description": "Personal Knowledge base notes and decision archive."
+    },
+    "/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/AIMemory" },
+      "description": "Long-term AI memory scoped strictly per owner."
+    },
+    "/integrations/{integrationId}": {
+      "schema": { "$ref": "#/entities/IntegrationConfig" },
+      "description": "Integration status metadata per user."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only audit logs for AI actions and mutations."
+    },
+    "/userPreferences/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreference" },
+      "description": "User UI, theme, and widget visibility preferences."
+    },
+    "/automationRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/AutomationRule" },
+      "description": "Smart scheduling policy rules."
+    },
+    "/assistantConversations/{convId}": {
+      "schema": { "$ref": "#/entities/AssistantConversation" },
+      "description": "AI secretary conversation history."
+    },
+    "/voiceTranscripts/{transcriptId}": {
+      "schema": { "$ref": "#/entities/VoiceTranscript" },
+      "description": "Voice assistant transcription records."
+    }
+  }
+}
